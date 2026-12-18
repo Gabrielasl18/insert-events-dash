@@ -1,337 +1,207 @@
 {
-  "last_seg" : 1000,
+  "last_seg" : 10,
   "actions" : [
         {
+            "seg_start": 0,
+            "seg_end": 1,
+            "action": {
+                "name" : "start",
+                "description": "Luz Variando de Cores",
+                "color": [147, 78, 26]
+            }
+        },{
             "seg_start": 1,
             "seg_end": 2,
             "action": {
                 "name" : "start",
                 "description": "Luz Variando de Cores",
-                "color": [255, 255, 255]
+                "color": [136, 32, 22]
             }
-        },
-        {
+        },{
+            "seg_start": 2,
+            "seg_end": 3,
+            "action": {
+                "name" : "start",
+                "description": "Luz Variando de Cores",
+                "color": [140, 28, 130]
+            }
+        },{
             "seg_start": 3,
             "seg_end": 4,
             "action": {
                 "name" : "start",
                 "description": "Luz Variando de Cores",
-                "color": [0, 0, 0]
+                "color": [13, 8, 187]
             }
-        },
-        {
-            "seg_start": 11,
-            "seg_end": 11,
-            "action": {
-                "name" : "stop",
-                "description": "STOP Luz Variando",
-                "color": [0, 0, 0]
-            }
-        },
-        {
-            "seg_start": 12,
-            "seg_end": 14,
+        },{
+            "seg_start": 5,
+            "seg_end": 13,
             "action": {
                 "name" : "start",
-                "description": "Luz Branca 1",
+                "description": "Luz Variando de Cores",
                 "color": [255, 255, 255]
             }
         },
         {
-            "seg_start": 16,
-            "seg_end": 17,
+            "seg_start": 14,
+            "seg_end": 20,
             "action": {
-                "name" : "stop",
-                "description": "STOP Luz Branca 1",
-                "color": [0, 0, 0]
+                "name" : "start",
+                "description": "Vermelho",
+                "color": [178, 0, 0]
             }
         },
         {
-            "seg_start": 19,
-            "seg_end": 22,
+            "seg_start": 43,
+            "seg_end": 48,
+            "action": {
+                "name" : "start",
+                "description": "Fogo",
+                "color": [238, 130, 77]
+            }
+        },
+        {
+            "seg_start": 49,
+            "seg_end": 55,
+            "action": {
+                "name" : "start",
+                "description": "Vermelho",
+                "color": [178, 0, 0]
+            }
+        },
+        {
+            "seg_start": 56,
+            "seg_end": 63,
+            "action": {
+                "name" : "start",
+                "description": "Fogo",
+                "color": [238, 130, 77]
+            }
+        },
+        {
+            "seg_start": 64,
+            "seg_end": 65,
             "action": {
                 "name" : "start",
                 "description": "Luz Vermelha",
-                "color": [255, 0, 0]
+                "color": [178, 0, 0]
             }
         },
         {
-            "seg_start": 23,
-            "seg_end": 29,
+            "seg_start": 66,
+            "seg_end": 161,
             "action": {
                 "name" : "stop",
-                "description": "STOP Luz Vermelha",
+                "description": "Apaga",
                 "color": [0, 0, 0]
             }
         },
         {
-            "seg_start": 105,
-            "seg_end": 140,
+            "seg_start": 162,
+            "seg_end": 218,
             "action": {
                 "name" : "start",
-                "description": "Luz Vermelha Escura 1",
-                "color": [170, 0, 0]
-            }
-        },
-        {
-            "seg_start": 141,
-            "seg_end": 141,
-            "action": {
-                "name" : "stop",
-                "description": "STOP Luz Vermelha Escura 1",
-                "color": [0, 0, 0]
-            }
-        },
-        {
-            "seg_start": 142,
-            "seg_end": 172,
-            "action": {
-                "name" : "start",
-                "description": "Luz Azul Escura",
-                "color": [0, 0, 170]
-            }
-        },
-        {
-            "seg_start": 173,
-            "seg_end": 173,
-            "action": {
-                "name" : "stop",
-                "description": "STOP Luz Azul Escura",
-                "color": [0, 0, 0]
-            }
-        },
-        {
-            "seg_start": 174,
-            "seg_end": 239,
-            "action": {
-                "name" : "stop",
-                "description": "Tudo apagado",
-                "color": [0, 0, 0]
-            }
-        },
-        {
-            "seg_start": 240,
-            "seg_end": 491,
-            "action": {
-                "name" : "start",
-                "description": "Luz Branca 2",
+                "description": "Branca",
                 "color": [255, 255, 255]
             }
         },
         {
-            "seg_start": 492,
-            "seg_end": 492,
-            "action": {
-                "name" : "stop",
-                "description": "STOP Luz Branca 2",
-                "color": [0, 0, 0]
-            }
-        },
-        {
-            "seg_start": 493,
-            "seg_end": 528,
+            "seg_start": 219,
+            "seg_end": 231,
             "action": {
                 "name" : "start",
-                "description": "Luz Amarela 1",
-                "color": [255, 190, 0]
+                "description": "Amarelo",
+                "color": [246, 201, 69]
             }
         },
         {
-            "seg_start": 529,
-            "seg_end": 529,
-            "action": {
-                "name" : "stop",
-                "description": "STOP Luz Amarela 1",
-                "color": [0, 0, 0]
-            }
-        },
-        {
-            "seg_start": 530,
-            "seg_end": 538,
+            "seg_start": 232,
+            "seg_end": 257,
             "action": {
                 "name" : "start",
-                "description": "Luz Vermelho Escuro 2",
-                "color": [170, 0, 0]
-            }
-        },
-        {
-            "seg_start": 539,
-            "seg_end": 539,
-            "action": {
-                "name" : "stop",
-                "description": "STOP Luz Vermelho Escuro 2",
-                "color": [0, 0, 0]
-            }
-        },
-        {
-            "seg_start": 540,
-            "seg_end": 542,
-            "action": {
-                "name" : "start",
-                "description": "Luz Azul 1",
-                "color": [0, 0, 255]
-            }
-        },
-        {
-            "seg_start": 543,
-            "seg_end": 543,
-            "action": {
-                "name" : "stop",
-                "description": "STOP Luz Azul 1",
-                "color": [0, 0, 0]
-            }
-        },
-        {
-            "seg_start": 544,
-            "seg_end": 608,
-            "action": {
-                "name" : "start",
-                "description": "Luz Branca 3",
+                "description": "Branco",
                 "color": [255, 255, 255]
             }
         },
         {
-            "seg_start": 609,
-            "seg_end": 609,
-            "action": {
-                "name" : "stop",
-                "description": "STOP Luz Branca 3",
-                "color": [0, 0, 0]
-            }
-        },
-        {
-            "seg_start": 610,
-            "seg_end": 636,
+            "seg_start": 258,
+            "seg_end": 268,
             "action": {
                 "name" : "start",
-                "description": "Luz Amarela 2",
-                "color": [255, 190, 0]
+                "description": "Vermelho",
+                "color": [178, 0, 0]
             }
         },
         {
-            "seg_start": 637,
-            "seg_end": 637,
-            "action": {
-                "name" : "stop",
-                "description": "STOP Luz Amarela 2",
-                "color": [0, 0, 0]
-            }
-        },
-        {
-            "seg_start": 638,
-            "seg_end": 723,
+            "seg_start": 269,
+            "seg_end": 271,
             "action": {
                 "name" : "start",
-                "description": "Luz Branca 4",
+                "description": "Azul Escuro",
+                "color": [14, 4, 184]
+            }
+        },
+        {
+            "seg_start": 272,
+            "seg_end": 323,
+            "action": {
+                "name" : "start",
+                "description": "Branca 2",
                 "color": [255, 255, 255]
             }
         },
         {
-            "seg_start": 724,
-            "seg_end": 724,
-            "action": {
-                "name" : "stop",
-                "description": "STOP Luz Branca 4",
-                "color": [0, 0, 0]
-            }
-        },
-        {
-            "seg_start": 725,
-            "seg_end": 737,
+            "seg_start": 324,
+            "seg_end": 337,
             "action": {
                 "name" : "start",
-                "description": "Luz Azul 2",
-                "color": [0, 0, 255]
+                "description": "Azul Escuro",
+                "color": [14, 4, 184]
             }
         },
         {
-            "seg_start": 738,
-            "seg_end": 738,
-            "action": {
-                "name" : "stop",
-                "description": "STOP Luz Azul 2",
-                "color": [0, 0, 0]
-            }
-        },
-        {
-            "seg_start": 739,
-            "seg_end": 775,
+            "seg_start": 338,
+            "seg_end": 351,
             "action": {
                 "name" : "start",
-                "description": "Luz Branca 4",
+                "description": "Luz Branca",
                 "color": [255, 255, 255]
             }
         },
         {
-            "seg_start": 776,
-            "seg_end": 776,
-            "action": {
-                "name" : "stop",
-                "description": "STOP Luz Branca 5",
-                "color": [0, 0, 0]
-            }
-        },
-        {
-            "seg_start": 777,
-            "seg_end": 786,
+            "seg_start": 352,
+            "seg_end": 362,
             "action": {
                 "name" : "start",
-                "description": "Luz Azul 3",
-                "color": [0, 0, 255]
+                "description": "Azul Escuro",
+                "color": [39, 85, 246]
             }
         },
         {
-            "seg_start": 787,
-            "seg_end": 787,
-            "action": {
-                "name" : "stop",
-                "description": "STOP Luz Azul 3",
-                "color": [0, 0, 0]
-            }
-        },
-        {
-            "seg_start": 788,
-            "seg_end": 892,
+            "seg_start": 363,
+            "seg_end": 406,
             "action": {
                 "name" : "start",
-                "description": "Luz Branca 6",
+                "description": "Branco",
                 "color": [255, 255, 255]
             }
         },
         {
-            "seg_start": 893,
-            "seg_end": 893,
+            "seg_start": 407,
+            "seg_end": 425,
             "action": {
                 "name" : "stop",
-                "description": "STOP Luz Branca 6",
+                "description": "Apaga",
                 "color": [0, 0, 0]
             }
         },
         {
-            "seg_start": 894,
-            "seg_end": 912,
-            "action": {
-                "name" : "stop",
-                "description": "Tudo apagado 2",
-                "color": [0, 0, 0]
-            }
-        },
-        {
-            "seg_start": 913,
-            "seg_end": 927,
+            "seg_start": 426,
+            "seg_end": 438,
             "action": {
                 "name" : "start",
-                "description": "Luz Branca 7",
+                "description": "Branco",
                 "color": [255, 255, 255]
-            }
-        },
-        {
-            "seg_start": 928,
-            "seg_end": 928,
-            "action": {
-                "name" : "stop",
-                "description": "STOP Luz Branca 7 (final do loop)",
-                "color": [0, 0, 0]
             }
         }
     ]

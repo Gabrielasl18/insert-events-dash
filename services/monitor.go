@@ -1,119 +1,214 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
+	"encoding/xml"
 	"fmt"
-	"os"
-	"path/filepath"
-	"regexp"
-	"strconv"
+	"go-events/config"
+	"go-events/models"
+	"net/http"
 	"strings"
-	"sync"
-	"tcc-teste/config"
-	"tcc-teste/models"
-
-	"github.com/fsnotify/fsnotify"
+	"time"
 )
 
-var (
-	Mutex sync.RWMutex
+type DASHSession struct {
+	CurrentGlobalSegment int
+	SegmentsPerLoop      int
+	Events               []models.Evento
+	ActiveEventKey       string
+}
 
-	SegmentoGlobalAtual  int
-	UltimoSegmentoFisico int
+func NewDASHSession() *DASHSession {
+	return &DASHSession{}
+}
 
-	SegmentosPorLoop int
-	Events           []models.Evento
-)
-
-func ReadAndMarshalFile(path string) error {
-	data, err := os.ReadFile(path)
+func FetchMPD(ctx context.Context, client *http.Client, mpdURL string) (*models.MPD, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, mpdURL, nil)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	var file models.EventsFile
-	if err := json.Unmarshal(data, &file); err != nil {
-		return err
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 
-	SegmentosPorLoop = file.LastSeg + 1
-	Events = nil
+	var mpd models.MPD
+	return &mpd, xml.NewDecoder(resp.Body).Decode(&mpd)
+}
 
-	for _, item := range file.Actions {
-		Events = append(Events, models.Evento{
-			SegStart: item.SegStart,
-			SegEnd:   item.SegEnd,
-			Name:     item.Action.Name,
-			Desc:     item.Action.Description,
-			Color:    item.Action.Color,
+func GetLatestChunk(mpd *models.MPD) (int, error) {
+	var template models.SegmentTemplate
+	for _, a := range mpd.Period.AdaptationSets {
+		if a.ContentType != "" && a.ContentType != "video" {
+			continue
+		}
+		for _, r := range a.Representations {
+			t := r.SegmentTemplate
+			if t.StartNumber == 0 {
+				t = a.SegmentTemplate
+			}
+			if t.StartNumber > 0 && len(t.SegmentTimeline.Segments) > 0 {
+				template = t
+				break
+			}
+		}
+	}
+
+	if template.StartNumber == 0 {
+		return 0, fmt.Errorf("[Error] SegmentTemplate não encontrado")
+	}
+
+	latest := template.StartNumber - 1
+	for _, seg := range template.SegmentTimeline.Segments {
+		if seg.Repeat < 0 {
+			return 0, fmt.Errorf("[Error] r negativo não suportado")
+		}
+		latest += seg.Repeat + 1
+	}
+	return latest, nil
+}
+
+func eventKey(evt models.Evento) string {
+	return fmt.Sprintf("%d:%d:%s:%s", evt.SegStart, evt.SegEnd, evt.Name, evt.Desc)
+}
+
+func (s *DASHSession) LoadEvents(mpd *models.MPD) error {
+	stream := mpd.Period.EventStream
+	events := make([]models.Evento, 0, len(stream.EventItems))
+
+	for _, item := range stream.EventItems {
+		var payload models.MPDEventPayload
+		if json.Unmarshal([]byte(strings.TrimSpace(item.Data)), &payload) != nil {
+			continue
+		}
+
+		start, end := payload.SegStart, payload.SegEnd
+		if start == 0 {
+			start = item.SegStart
+		}
+		if end == 0 {
+			end = item.SegEnd
+		}
+
+		if start < 0 || end <= start {
+			continue
+		}
+
+		events = append(events, models.Evento{
+			SegStart: start, SegEnd: end,
+			Name: payload.Action.Name, Desc: payload.Action.Description, Color: payload.Action.Color,
 		})
 	}
 
-	fmt.Printf("✅ %d Events loaded\n", len(Events))
-	fmt.Printf("✅ segmentosPorLoop = %d\n", SegmentosPorLoop)
+	if stream.LastSegment <= 0 {
+		return fmt.Errorf("[Error] total de chunks não configurado")
+	}
+
+	s.Events, s.SegmentsPerLoop = events, stream.LastSegment
 	return nil
 }
 
-func WatchSegments() {
-	watcher, err := fsnotify.NewWatcher()
-	if err != nil {
-		panic(err)
+// Publica com retained = true para a interface manter o estado atual fixo
+func publishEvent(payload []byte) error {
+	if config.MQTTClient == nil || !config.MQTTClient.IsConnected() {
+		return fmt.Errorf("[Error] Falha ao publicar evento, MQTT desconectado")
 	}
-	defer watcher.Close()
+	token := config.MQTTClient.Publish("video/event", 1, true, payload)
+	token.Wait()
+	return token.Error()
+}
 
-	// Listen to configutation file (file dash with chunks)
-	if err := watcher.Add(config.Directory); err != nil {
-		panic(err)
+func (s *DASHSession) checkAndPublishEvents(ctx context.Context, relativeSegment int) {
+	var currentActiveEvent *models.Evento
+	var currentActiveKey string
+
+	// 1. Identifica o evento que engloba o chunk relativo atual
+	for _, evt := range s.Events {
+		if relativeSegment >= evt.SegStart && relativeSegment < evt.SegEnd {
+			e := evt
+			currentActiveEvent = &e
+			currentActiveKey = eventKey(evt)
+			break
+		}
 	}
 
-	re := regexp.MustCompile(`chunk-stream0-0*(\d+)\.m4s$`)
+	// 2. Transição de estado: Só altera quando muda o evento ativo
+	if s.ActiveEventKey != currentActiveKey {
+		s.ActiveEventKey = currentActiveKey
 
-	fmt.Println("👀 Monitorando segmentos realtime...")
+		if currentActiveEvent != nil {
+			// Entrou em um evento -> Dispara payload e retém no MQTT
+			payload, _ := json.Marshal(models.EventPayload{
+				Name:        currentActiveEvent.Name,
+				Description: currentActiveEvent.Desc,
+				Color:       currentActiveEvent.Color,
+				SegStart:    currentActiveEvent.SegStart,
+				SegEnd:      currentActiveEvent.SegEnd,
+			})
 
+			if err := publishEvent(payload); err == nil {
+				fmt.Printf("[MQTT] Evento na tela: %s (Chunk %d [%d, %d))\n",
+					currentActiveEvent.Name, relativeSegment, currentActiveEvent.SegStart, currentActiveEvent.SegEnd)
+			}
+		} else {
+			// O evento terminou -> Limpa a retenção no MQTT com payload vazio
+			if err := publishEvent([]byte{}); err == nil {
+				fmt.Printf("[MQTT] Evento finalizado no chunk %d\n", relativeSegment)
+			}
+		}
+	}
+}
+
+func WatchSegmentsMPD(ctx context.Context, mpdURL string) {
+	client := &http.Client{Timeout: 3 * time.Second}
+	session := NewDASHSession()
+	ticker := time.NewTicker(1 * time.Second)
+	defer ticker.Stop()
+
+	lastChunk := -1
+
+	check := func() {
+		mpd, err := FetchMPD(ctx, client, mpdURL)
+		if err != nil || ctx.Err() != nil {
+			return
+		}
+
+		if err := session.LoadEvents(mpd); err != nil {
+			return
+		}
+		latestChunk, err := GetLatestChunk(mpd)
+		if err != nil {
+			return
+		}
+
+		if lastChunk >= 0 && latestChunk < lastChunk {
+			session.ActiveEventKey = ""
+			lastChunk = -1
+		}
+
+		relativeSegment := (latestChunk - 1) % session.SegmentsPerLoop
+		session.CurrentGlobalSegment = latestChunk
+
+		session.checkAndPublishEvents(ctx, relativeSegment)
+		lastChunk = latestChunk
+	}
+
+	check()
 	for {
 		select {
-		case event := <-watcher.Events:
-			if event.Op&fsnotify.Create != fsnotify.Create &&
-				event.Op&fsnotify.Rename != fsnotify.Rename {
-				continue
-			}
-
-			name := filepath.Base(event.Name)
-
-			fmt.Println(name)
-
-			if strings.HasSuffix(name, ".tmp") {
-				continue
-			}
-
-			// até a linha 93 verifica se os chunks (ex: chunk-stream-0-0223.m4s) estão vindo
-			match := re.FindStringSubmatch(name)
-			fmt.Println(match)
-
-			if len(match) < 2 {
-				continue
-			}
-
-			segmentoFisico, err := strconv.Atoi(match[1])
-			if err != nil {
-				continue
-			}
-
-			Mutex.Lock()
-
-			UltimoSegmentoFisico = segmentoFisico
-			SegmentoGlobalAtual = segmentoFisico
-
-			segmentoRelativo :=
-				(segmentoFisico - 1) % SegmentosPorLoop
-
-			fmt.Println("📦 segmento físico:", segmentoFisico)
-			fmt.Println("🔁 segmento relativo:", segmentoRelativo)
-
-			Mutex.Unlock()
-
-		case err := <-watcher.Errors:
-			fmt.Println("watch error:", err)
+		case <-ctx.Done():
+			// Ao encerrar o monitoramento, limpa o estado retido no broker
+			_ = publishEvent([]byte{})
+			return
+		case <-ticker.C:
+			check()
 		}
 	}
 }
